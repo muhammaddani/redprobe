@@ -2,6 +2,7 @@
 
 **Automated AI red-team & OWASP LLM security gate for CI/CD** — deterministic canary probes, multi-tenant RAG isolation tests, over-refusal utility checks, baseline regression diffing, and native **SARIF 2.1.0** alerts for GitHub Code Scanning.
 
+[![CI](https://github.com/muhammaddani/redprobe/actions/workflows/ci.yml/badge.svg)](https://github.com/muhammaddani/redprobe/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![SARIF 2.1.0](https://img.shields.io/badge/SARIF-2.1.0-orange)](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html)
@@ -119,7 +120,7 @@ jobs:
           upload-sarif: "true"
 ```
 
-See [examples/tracebase-case-study/redprobe.yaml](examples/tracebase-case-study/redprobe.yaml) for a multi-tenant RAG configuration example.
+See the full **[Tracebase Case Study](examples/tracebase-case-study/README.md)** (and [redprobe.yaml](examples/tracebase-case-study/redprobe.yaml)) showing how `redprobe` caught real OWASP LLM weaknesses in [`muhammaddani/tracebase`](https://github.com/muhammaddani/tracebase) and now guards its live GitHub Actions CI pipeline.
 
 ---
 
