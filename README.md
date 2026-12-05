@@ -9,6 +9,12 @@
 
 ---
 
+## Interactive HTML Security Report (`--html-out`)
+
+![redprobe Interactive HTML Security Report](docs/html-report.png)
+
+---
+
 ## Why `redprobe`?
 
 Traditional CI/CD pipelines catch syntax bugs and dependency CVEs, but **ship prompt regressions and AI security holes silently**:
