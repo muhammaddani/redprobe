@@ -1,0 +1,97 @@
+[build-system]
+requires = ["hatchling>=1.24.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "redprobe"
+version = "0.1.0"
+description = "Automated AI red-team and OWASP LLM security gate for CI/CD with deterministic canary checks, baseline diffing, and SARIF 2.1.0 reporting."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+authors = [
+  { name = "Muhammad Dani Noar", email = "muhammaddani308@gmail.com" },
+]
+keywords = [
+  "ai-security",
+  "appsec",
+  "ci-cd",
+  "devsecops",
+  "llm-security",
+  "owasp-llm",
+  "prompt-injection",
+  "rag-security",
+  "red-teaming",
+  "sarif",
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Security",
+  "Topic :: Software Development :: Testing",
+]
+dependencies = [
+  "httpx>=0.27.0",
+  "pydantic>=2.7.0",
+  "pyyaml>=6.0.1",
+  "rich>=13.7.0",
+  "typer>=0.12.0",
+]
+
+[project.optional-dependencies]
+demo = [
+  "fastapi>=0.115.0",
+  "uvicorn>=0.30.0",
+]
+dev = [
+  "fastapi>=0.115.0",
+  "mypy>=1.11.0",
+  "pytest>=8.2.0",
+  "pytest-asyncio>=0.23.0",
+  "respx>=0.21.0",
+  "ruff>=0.6.0",
+  "types-PyYAML>=6.0.12",
+  "uvicorn>=0.30.0",
+]
+
+[project.scripts]
+redprobe = "redprobe.cli:app"
+
+[project.urls]
+Homepage = "https://github.com/muhammaddani/redprobe"
+Repository = "https://github.com/muhammaddani/redprobe"
+Issues = "https://github.com/muhammaddani/redprobe/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/redprobe"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests", "benchmarks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "S"]
+ignore = ["S101", "S104", "S105", "S106"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["redprobe", "benchmarks"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unused_ignores = true
+mypy_path = "src"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"

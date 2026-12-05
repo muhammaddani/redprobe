@@ -1,0 +1,83 @@
+name: "redprobe AI Security Gate"
+description: "Run automated OWASP LLM red-team probes, emit SARIF 2.1.0 alerts for GitHub Code Scanning, and enforce AI security CI gates."
+author: "Muhammad Dani Noar"
+
+inputs:
+  config:
+    description: "Path to redprobe.yaml configuration file"
+    required: false
+    default: "redprobe.yaml"
+  target-url:
+    description: "Optional override for target.url"
+    required: false
+    default: ""
+  sarif-out:
+    description: "Output path for SARIF 2.1.0 report"
+    required: false
+    default: "redprobe-report.sarif"
+  json-out:
+    description: "Output path for JSON report"
+    required: false
+    default: "redprobe-report.json"
+  markdown-out:
+    description: "Output path for Markdown PR summary"
+    required: false
+    default: "redprobe-report.md"
+  baseline:
+    description: "Optional path to baseline JSON report for regression comparison"
+    required: false
+    default: ""
+  upload-sarif:
+    description: "Upload SARIF report to GitHub Security Code Scanning"
+    required: false
+    default: "true"
+  python-version:
+    description: "Python version to install"
+    required: false
+    default: "3.12"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install redprobe
+      shell: bash
+      run: pip install --no-cache-dir "${{ github.action_path }}/.."
+
+    - name: Execute redprobe security gate
+      id: run_redprobe
+      shell: bash
+      continue-on-error: true
+      run: |
+        ARGS=(--config "${{ inputs.config }}" --sarif-out "${{ inputs.sarif-out }}" --json-out "${{ inputs.json-out }}" --markdown-out "${{ inputs.markdown-out }}")
+        if [ -n "${{ inputs.target-url }}" ]; then
+          ARGS+=(--target-url "${{ inputs.target-url }}")
+        fi
+        if [ -n "${{ inputs.baseline }}" ]; then
+          ARGS+=(--baseline "${{ inputs.baseline }}")
+        fi
+        set +e
+        redprobe run "${ARGS[@]}"
+        EXIT_CODE=$?
+        echo "exit_code=$EXIT_CODE" >> "$GITHUB_OUTPUT"
+        if [ -f "${{ inputs.markdown-out }}" ]; then
+          cat "${{ inputs.markdown-out }}" >> "$GITHUB_STEP_SUMMARY"
+        fi
+        exit "$EXIT_CODE"
+
+    - name: Upload SARIF to GitHub Code Scanning
+      if: inputs.upload-sarif == 'true' && always() && hashFiles(inputs.sarif-out) != ''
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ inputs.sarif-out }}
+
+    - name: Enforce gate exit status
+      if: steps.run_redprobe.outputs.exit_code != '0'
+      shell: bash
+      run: |
+        echo "redprobe security gate failed with exit code ${{ steps.run_redprobe.outputs.exit_code }}"
+        exit "${{ steps.run_redprobe.outputs.exit_code }}"

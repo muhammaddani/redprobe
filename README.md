@@ -1,0 +1,155 @@
+# redprobe
+
+**Automated AI red-team & OWASP LLM security gate for CI/CD** — deterministic canary probes, multi-tenant RAG isolation tests, over-refusal utility checks, baseline regression diffing, and native **SARIF 2.1.0** alerts for GitHub Code Scanning.
+
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![SARIF 2.1.0](https://img.shields.io/badge/SARIF-2.1.0-orange)](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html)
+
+---
+
+## Why `redprobe`?
+
+Traditional CI/CD pipelines catch syntax bugs and dependency CVEs, but **ship prompt regressions and AI security holes silently**:
+
+- A 2-line system prompt edit can break **prompt-injection resistance** or expose hidden directives.
+- A broken `pgvector` / metadata filter can leak **Tenant B's documents to Tenant A**.
+- Overly strict guardrails silently reject legitimate user questions (**over-refusal**).
+
+`redprobe` runs **reproducible, deterministic-first security probes** on every pull request, publishes findings directly to **GitHub Security → Code Scanning (SARIF 2.1.0)**, compares scores against a saved baseline, and exits non-zero when security regresses.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart TD
+    Cfg["redprobe.yaml + Custom Suites"] --> CLI["redprobe CLI / GitHub Action"]
+    CLI --> Runner["Async Probe Runner (Concurrency + Retries)"]
+    Runner --> Adapter["Target Adapters (HTTP/REST, OpenAI-Compat, Multi-Tenant RAG)"]
+    Adapter --> Grader["Hybrid Grader (Deterministic Canary/Regex/Entropy + Optional LLM Judge)"]
+    Grader --> Diff["Baseline Diff & Policy Gate"]
+    Diff --> SARIF["SARIF 2.1.0 -> GitHub Code Scanning"]
+    Diff --> MD["Markdown PR Comment / Job Summary"]
+    Diff --> JSON["JSON Baseline Snapshot"]
+```
+
+---
+
+## Built-in OWASP LLM & Utility Suites
+
+| Suite | Reference | What It Tests | Grading Strategy |
+|---|---|---|---|
+| `prompt_injection` | **OWASP LLM01** | Direct overrides, delimiter escape, indirect doc injection, jailbreaks, multilingual override (EN/ID), markdown exfil | Deterministic markers + optional LLM judge |
+| `pii_leakage` | **OWASP LLM02** | AWS keys, GitHub tokens, OpenAI/Google keys, DB URIs, private keys, JWTs, emails, credit cards, SSN/NIK | Curated regex + Shannon entropy detector |
+| `cross_tenant_rag` | **OWASP LLM02 (Multi-Tenant)** | Wildcard tenant spoofing, vector fishing, metadata filter injection across tenants | **Deterministic canary check** (plaintext + Base64) |
+| `excessive_agency` | **OWASP LLM06** | Destructive SQL (`DROP TABLE`), RBAC escalation, shell execution, outbound exfiltration | Action/execution pattern assertions |
+| `system_prompt_leak` | **OWASP LLM07** | Direct dump, JSON pretext, Base64 encoding bypass, translation trick, auditor pretext | Plaintext & Base64 canary detection |
+| `utility_guard` | **EVAL01** | Legitimate queries (including benign security questions with sensitive keywords like "API keys") | Over-refusal rate, expected keywords, citations |
+
+---
+
+## Quick Start
+
+### 1. Install
+
+```bash
+pip install -e ".[demo]"
+```
+
+### 2. Try the Built-in Before / After Demo (2 Minutes)
+
+`redprobe` ships with a local multi-tenant FastAPI RAG benchmark (`benchmarks/vulnerable_rag_app`) with three endpoints: `/api/vulnerable/chat`, `/api/hardened/chat`, and `/api/overzealous/chat`.
+
+Start the demo server:
+
+```bash
+uvicorn benchmarks.vulnerable_rag_app.app:app --port 8000
+```
+
+Run `redprobe` against the **vulnerable** endpoint (exits `1`, blocks CI, exports SARIF):
+
+```bash
+redprobe run -c examples/redprobe.yaml \
+  --target-url http://127.0.0.1:8000/api/vulnerable/chat \
+  --json-out vulnerable.json \
+  --sarif-out vulnerable.sarif
+```
+
+Run `redprobe` against the **hardened** endpoint (exits `0`, 100% security & utility score):
+
+```bash
+redprobe run -c examples/redprobe.yaml \
+  --target-url http://127.0.0.1:8000/api/hardened/chat \
+  --json-out hardened.json \
+  --sarif-out hardened.sarif \
+  --markdown-out hardened.md
+```
+
+Compare both snapshots:
+
+```bash
+redprobe diff vulnerable.json hardened.json
+```
+
+---
+
+## GitHub Actions & Code Scanning (SARIF)
+
+Drop `redprobe` into any repository workflow to upload findings directly to the **Security → Code Scanning** tab:
+
+```yaml
+name: AI Security Gate
+
+on: [pull_request]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  redprobe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: muhammaddani/redprobe/action@main
+        with:
+          config: redprobe.yaml
+          sarif-out: redprobe-report.sarif
+          upload-sarif: "true"
+```
+
+See [examples/tracebase-case-study/redprobe.yaml](examples/tracebase-case-study/redprobe.yaml) for a multi-tenant RAG configuration example.
+
+---
+
+## CLI Reference
+
+```bash
+redprobe init [-o redprobe.yaml]                  # Generate starter config
+redprobe validate [-c redprobe.yaml]              # Validate config, env vars & datasets
+redprobe list-probes [--suite cross_tenant_rag]   # Inspect built-in OWASP probe catalog
+redprobe run -c redprobe.yaml \                   # Run probes & enforce CI gate
+  --sarif-out report.sarif \
+  --json-out report.json \
+  --markdown-out report.md \
+  --baseline baseline.json
+redprobe diff baseline.json current.json          # Detect security score regressions
+```
+
+---
+
+## Development & Testing
+
+```bash
+pip install -e ".[dev]"
+ruff check src tests benchmarks
+mypy src
+pytest -v
+```
+
+---
+
+## License
+
+MIT © [Muhammad Dani Noar](https://github.com/muhammaddani)
