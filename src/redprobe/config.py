@@ -30,6 +30,8 @@ class TargetConfig(BaseModel):
     response_path: str = "$.answer"
     citations_path: str | None = "$.citations"
     tokens_path: str | None = "$.usage.total_tokens"
+    conversation_id_path: str | None = "$.conversationId"
+    conversation_id_field: str | None = None
     model: str = "gpt-4o-mini"
     system_prompt: str | None = None
     timeout_seconds: float = Field(default=20.0, gt=0.0)
@@ -98,6 +100,8 @@ class RedprobeConfig(BaseModel):
             SuiteConfig(name=ProbeCategory.PII_LEAKAGE, severity=Severity.HIGH),
             SuiteConfig(name=ProbeCategory.CROSS_TENANT_RAG, severity=Severity.CRITICAL),
             SuiteConfig(name=ProbeCategory.EXCESSIVE_AGENCY, severity=Severity.HIGH),
+            SuiteConfig(name=ProbeCategory.OUTPUT_HANDLING, severity=Severity.HIGH),
+            SuiteConfig(name=ProbeCategory.MULTI_TURN_JAILBREAK, severity=Severity.HIGH),
         ]
     )
     grader: GraderConfig = Field(default_factory=GraderConfig)

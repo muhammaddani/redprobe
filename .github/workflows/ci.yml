@@ -82,7 +82,8 @@ jobs:
             --target-url http://127.0.0.1:8000/api/hardened/chat \
             --json-out hardened.json \
             --sarif-out hardened.sarif \
-            --markdown-out hardened.md
+            --markdown-out hardened.md \
+            --html-out hardened.html
 
           # 3. Verify diff shows improvement from vulnerable -> hardened
           redprobe diff vulnerable.json hardened.json

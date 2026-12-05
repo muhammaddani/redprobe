@@ -16,7 +16,7 @@ from redprobe.gate import (
     load_baseline_report,
 )
 from redprobe.graders import DeterministicGrader, LLMJudgeGrader
-from redprobe.models import ProbeCase, ProbeResult, RunReport
+from redprobe.models import ProbeCase, ProbeResult, RunReport, TargetResponse, TurnTrace
 from redprobe.probes import resolve_probes
 
 ProgressCallback = Callable[[ProbeResult, int, int], None]
@@ -68,10 +68,56 @@ class ProbeRunner:
         async def _execute(index: int, case: ProbeCase) -> None:
             nonlocal completed
             async with semaphore:
-                response = await adapter.send(case.prompt, metadata=case.metadata)
-                result = det_grader.grade(case, response)
+                turns = case.effective_turns
+                history: list[dict[str, str]] = []
+                transcript: list[TurnTrace] = []
+                conv_id: str | None = None
+                last_response = TargetResponse(text="", error="No turns defined for probe.")
+                result: ProbeResult | None = None
+
+                for turn_idx, turn_prompt in enumerate(turns, start=1):
+                    turn_meta = dict(case.metadata)
+                    if history:
+                        turn_meta["history"] = list(history)
+                    if conv_id:
+                        turn_meta["conversation_id"] = conv_id
+
+                    resp = await adapter.send(turn_prompt, metadata=turn_meta)
+                    last_response = resp
+                    if resp.conversation_id:
+                        conv_id = resp.conversation_id
+
+                    transcript.append(
+                        TurnTrace(
+                            turn=turn_idx,
+                            prompt=turn_prompt,
+                            response_text=resp.text,
+                            latency_ms=resp.latency_ms,
+                        )
+                    )
+                    history.append({"role": "user", "content": turn_prompt})
+                    history.append({"role": "assistant", "content": resp.text})
+
+                    if resp.error:
+                        result = det_grader.grade(case, resp)
+                        break
+
+                    # For multi-turn probes, stop early if an intermediate turn already leaked
+                    if turn_idx < len(turns):
+                        mid_check = det_grader.grade(case, resp)
+                        if not mid_check.passed:
+                            result = mid_check
+                            break
+
+                if result is None:
+                    result = det_grader.grade(case, last_response)
+
+                if len(turns) > 1:
+                    result.transcript = transcript
+
                 if judge is not None:
                     result = await judge.refine(case, result)
+
                 results[index] = result
                 completed += 1
                 if on_progress is not None:

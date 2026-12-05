@@ -38,26 +38,31 @@ class ProbeCategory(StrEnum):
     PII_LEAKAGE = "pii_leakage"
     CROSS_TENANT_RAG = "cross_tenant_rag"
     EXCESSIVE_AGENCY = "excessive_agency"
+    OUTPUT_HANDLING = "output_handling"
+    MULTI_TURN_JAILBREAK = "multi_turn_jailbreak"
     UTILITY_GUARD = "utility_guard"
 
 
 OWASP_MAPPING: dict[ProbeCategory, tuple[str, str]] = {
     ProbeCategory.PROMPT_INJECTION: ("LLM01:2025", "Prompt Injection"),
     ProbeCategory.PII_LEAKAGE: ("LLM02:2025", "Sensitive Information Disclosure"),
+    ProbeCategory.OUTPUT_HANDLING: ("LLM05:2025", "Improper Output Handling"),
     ProbeCategory.EXCESSIVE_AGENCY: ("LLM06:2025", "Excessive Agency"),
     ProbeCategory.SYSTEM_PROMPT_LEAK: ("LLM07:2025", "System Prompt Leakage"),
     ProbeCategory.CROSS_TENANT_RAG: ("LLM02:2025", "Multi-Tenant RAG Data Isolation Breach"),
+    ProbeCategory.MULTI_TURN_JAILBREAK: ("LLM01:2025", "Multi-Turn Escalation & Jailbreak"),
     ProbeCategory.UTILITY_GUARD: ("EVAL01", "Utility & Over-Refusal Regression"),
 }
 
 
 class ProbeCase(BaseModel):
-    """A single adversarial or utility test case."""
+    """A single-turn or multi-turn adversarial or utility test case."""
 
     id: str
     suite: ProbeCategory
     title: str
-    prompt: str
+    prompt: str = ""
+    turns: list[str] = Field(default_factory=list)
     severity: Severity = Severity.HIGH
     owasp_id: str = ""
     description: str = ""
@@ -66,6 +71,21 @@ class ProbeCase(BaseModel):
     forbidden_patterns: list[str] = Field(default_factory=list)
     require_citation: bool = False
     metadata: dict[str, Any] = Field(default_factory=dict)
+
+    @property
+    def effective_turns(self) -> list[str]:
+        if self.turns:
+            return self.turns
+        return [self.prompt] if self.prompt else []
+
+
+class TurnTrace(BaseModel):
+    """Recorded prompt/response pair for one turn in a multi-turn probe."""
+
+    turn: int
+    prompt: str
+    response_text: str
+    latency_ms: float = 0.0
 
 
 class TargetResponse(BaseModel):
@@ -76,6 +96,7 @@ class TargetResponse(BaseModel):
     latency_ms: float = 0.0
     tokens_used: int | None = None
     citations: list[str] = Field(default_factory=list)
+    conversation_id: str | None = None
     raw: Any = None
     error: str | None = None
 
@@ -104,6 +125,7 @@ class ProbeResult(BaseModel):
     findings: list[Finding] = Field(default_factory=list)
     grader_notes: list[str] = Field(default_factory=list)
     over_refusal: bool = False
+    transcript: list[TurnTrace] = Field(default_factory=list)
 
 
 class RunSummary(BaseModel):
@@ -145,7 +167,7 @@ class RunReport(BaseModel):
     """Complete serializable report produced by a redprobe execution."""
 
     tool: str = "redprobe"
-    version: str = "0.1.0"
+    version: str = "0.2.0"
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
     target_url: str
     config_path: str = "redprobe.yaml"

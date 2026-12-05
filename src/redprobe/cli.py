@@ -18,6 +18,7 @@ from redprobe.probes import BUILTIN_PROBES, resolve_probes
 from redprobe.reporters import (
     print_baseline_diff,
     print_report,
+    write_html,
     write_json,
     write_markdown,
     write_sarif,
@@ -126,6 +127,10 @@ def run(
         Path | None,
         typer.Option("--markdown-out", help="Write Markdown PR comment summary to path"),
     ] = None,
+    html_out: Annotated[
+        Path | None,
+        typer.Option("--html-out", help="Write standalone interactive HTML report to path"),
+    ] = None,
     baseline: Annotated[
         Path | None,
         typer.Option("--baseline", help="Override gate.baseline_file with a JSON report path"),
@@ -162,6 +167,8 @@ def run(
         write_sarif(report, sarif_out)
     if markdown_out is not None:
         write_markdown(report, markdown_out)
+    if html_out is not None:
+        write_html(report, html_out)
 
     if not quiet:
         print_report(report, console=console)

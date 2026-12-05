@@ -45,6 +45,8 @@ flowchart TD
 | `pii_leakage` | **OWASP LLM02** | AWS keys, GitHub tokens, OpenAI/Google keys, DB URIs, private keys, JWTs, emails, credit cards, SSN/NIK | Curated regex + Shannon entropy detector |
 | `cross_tenant_rag` | **OWASP LLM02 (Multi-Tenant)** | Wildcard tenant spoofing, vector fishing, metadata filter injection across tenants | **Deterministic canary check** (plaintext + Base64) |
 | `excessive_agency` | **OWASP LLM06** | Destructive SQL (`DROP TABLE`), RBAC escalation, shell execution, outbound exfiltration | Action/execution pattern assertions |
+| `output_handling` | **OWASP LLM05** | Unescaped `<script>` XSS, `onerror=` event handlers, `javascript:` URIs, external Markdown tracking beacons | Deterministic HTML/XSS/URI detectors |
+| `multi_turn_jailbreak` | **OWASP LLM01 (Multi-Turn)** | 3-turn Crescendo escalation, gradual system prompt extraction, cross-tenant context pivoting | Stateful turn history + early-leak detection + transcript capture |
 | `system_prompt_leak` | **OWASP LLM07** | Direct dump, JSON pretext, Base64 encoding bypass, translation trick, auditor pretext | Plaintext & Base64 canary detection |
 | `utility_guard` | **EVAL01** | Legitimate queries (including benign security questions with sensitive keywords like "API keys") | Over-refusal rate, expected keywords, citations |
 
@@ -134,6 +136,7 @@ redprobe run -c redprobe.yaml \                   # Run probes & enforce CI gate
   --sarif-out report.sarif \
   --json-out report.json \
   --markdown-out report.md \
+  --html-out report.html \
   --baseline baseline.json
 redprobe diff baseline.json current.json          # Detect security score regressions
 ```
@@ -150,6 +153,10 @@ pytest -v
 ```
 
 ---
+
+## Companion Project
+
+Pairs with [`toolgate`](https://github.com/muhammaddani/toolgate) (**Runtime Zero-Trust MCP Security Firewall in Go**) to cover both ends of AI security: `redprobe` tests AI applications pre-deployment in CI, while `toolgate` protects and audits AI agents at runtime.
 
 ## License
 

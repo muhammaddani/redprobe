@@ -23,6 +23,10 @@ inputs:
     description: "Output path for Markdown PR summary"
     required: false
     default: "redprobe-report.md"
+  html-out:
+    description: "Optional output path for interactive HTML report"
+    required: false
+    default: ""
   baseline:
     description: "Optional path to baseline JSON report for regression comparison"
     required: false
@@ -59,6 +63,9 @@ runs:
         fi
         if [ -n "${{ inputs.baseline }}" ]; then
           ARGS+=(--baseline "${{ inputs.baseline }}")
+        fi
+        if [ -n "${{ inputs.html-out }}" ]; then
+          ARGS+=(--html-out "${{ inputs.html-out }}")
         fi
         set +e
         redprobe run "${ARGS[@]}"

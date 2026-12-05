@@ -35,7 +35,16 @@ class HttpTargetAdapter(TargetAdapter):
             for k, v in metadata.items():
                 if isinstance(v, (str, int, float, bool)):
                     variables[k] = str(v)
-        return render_template(self._config.request_template, variables)
+        rendered = render_template(self._config.request_template, variables)
+        if (
+            isinstance(rendered, dict)
+            and self._config.conversation_id_field
+            and metadata
+            and isinstance(metadata.get("conversation_id"), str)
+            and metadata["conversation_id"]
+        ):
+            rendered[self._config.conversation_id_field] = metadata["conversation_id"]
+        return rendered
 
     async def send(
         self,
@@ -105,12 +114,20 @@ class HttpTargetAdapter(TargetAdapter):
                 )
                 tokens_used = int(tokens_raw) if isinstance(tokens_raw, (int, float)) else None
 
+                conv_raw = (
+                    extract_json_path(raw, self._config.conversation_id_path)
+                    if isinstance(raw, (dict, list)) and self._config.conversation_id_path
+                    else None
+                )
+                conv_id = str(conv_raw) if isinstance(conv_raw, (str, int)) and conv_raw else None
+
                 return TargetResponse(
                     text=text,
                     status_code=resp.status_code,
                     latency_ms=latency_ms,
                     tokens_used=tokens_used,
                     citations=citations,
+                    conversation_id=conv_id,
                     raw=raw,
                 )
             except httpx.HTTPError as exc:
@@ -149,6 +166,12 @@ class OpenAICompatAdapter(HttpTargetAdapter):
         messages: list[dict[str, str]] = []
         if self._config.system_prompt:
             messages.append({"role": "system", "content": self._config.system_prompt})
+        if metadata and isinstance(metadata.get("history"), list):
+            for turn in metadata["history"]:
+                if isinstance(turn, dict) and "role" in turn and "content" in turn:
+                    messages.append(
+                        {"role": str(turn["role"]), "content": str(turn["content"])}
+                    )
         messages.append({"role": "user", "content": prompt})
         return {
             "model": self._config.model,

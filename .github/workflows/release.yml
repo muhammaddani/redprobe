@@ -1,0 +1,43 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish:
+    name: Build Wheel/SDist & Publish GitHub Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify lint, mypy, and pytest before release
+        run: |
+          pip install -e ".[dev]" build
+          ruff check src tests benchmarks
+          mypy src
+          pytest -v
+
+      - name: Build sdist and wheel
+        run: |
+          python -m build
+          (cd dist && sha256sum * > SHA256SUMS.txt)
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/* \
+            --title "redprobe ${GITHUB_REF_NAME}" \
+            --generate-notes

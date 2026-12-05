@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "redprobe"
-version = "0.1.0"
+version = "0.2.0"
 description = "Automated AI red-team and OWASP LLM security gate for CI/CD with deterministic canary checks, baseline diffing, and SARIF 2.1.0 reporting."
 readme = "README.md"
 license = { text = "MIT" }
