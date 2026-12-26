@@ -58,7 +58,7 @@ flowchart TD
 
 ### Optional LLM judge
 
-With `mode: hybrid`, an OpenAI-compatible model also reviews every security response that passed the deterministic checks:
+With `mode: hybrid`, an OpenAI-compatible model also reviews every security probe that passed the deterministic checks. It receives the full conversation, including every turn of multi-turn probes:
 
 ```yaml
 grader:
