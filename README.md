@@ -154,7 +154,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: muhammaddani/redprobe/action@v0.3.0
+      - uses: muhammaddani/redprobe/action@v0.4.0
         with:
           config: redprobe.yaml
           sarif-out: redprobe-report.sarif
