@@ -128,7 +128,7 @@ jobs:
           upload-sarif: "true"
 ```
 
-See the full **[Tracebase Case Study](examples/tracebase-case-study/README.md)** (and [redprobe.yaml](examples/tracebase-case-study/redprobe.yaml)) showing how `redprobe` caught real OWASP LLM weaknesses in [`muhammaddani/tracebase`](https://github.com/muhammaddani/tracebase) and now guards its live GitHub Actions CI pipeline.
+See the full **[Tracebase Case Study](examples/tracebase-case-study/README.md)** (and [redprobe.yaml](examples/tracebase-case-study/redprobe.yaml)) showing how `redprobe` caught real OWASP LLM weaknesses in [`muhammaddani/tracebase`](https://github.com/muhammaddani/tracebase) and what its CI gate does and does not test.
 
 ---
 

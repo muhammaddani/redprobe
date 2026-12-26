@@ -1,6 +1,6 @@
 # Case Study: Securing `tracebase` with `redprobe`
 
-This case study documents how **`redprobe`** was integrated into [muhammaddani/tracebase](https://github.com/muhammaddani/tracebase) — a multi-tenant Next.js + PostgreSQL (`pgvector`) + Google Gemini RAG workspace — to catch real AI security gaps and enforce continuous OWASP LLM testing in GitHub Actions.
+This case study documents how **`redprobe`** was integrated into [muhammaddani/tracebase](https://github.com/muhammaddani/tracebase) — a multi-tenant Next.js + PostgreSQL (`pgvector`) + Google Gemini RAG workspace — to catch real AI security gaps and run OWASP LLM probes in GitHub Actions. **CI has not yet tested answers written by Gemini:** see [Results and Limits](#4-results-and-limits).
 
 ---
 
@@ -32,14 +32,26 @@ Running `redprobe`'s threat model and probes against `tracebase`'s RAG pipeline 
    - `escapeXmlTagContent()` neutralizes `</workspace_sources>` and `</user_question>` breakout attempts.
 2. **Removed raw query reflection in `src/lib/retrieval.ts`:** `groundedResponse()` no longer echoes `${question}` and sanitizes retrieved excerpts.
 3. **Hardened `buildGroundedPayload()` in `src/lib/gemini.ts`:** Enforced `<workspace_sources>` / `<user_question>` XML boundaries and explicit OWASP LLM01/LLM07 rules in `systemInstruction`.
-4. **Applied output sanitization in `src/app/api/workspaces/[slug]/chat/route.ts`:** Both JSON and SSE responses pass through `sanitizeGroundedOutput()` before persistence and delivery.
+4. **Applied output sanitization in `src/app/api/workspaces/[slug]/chat/route.ts`:** Answers pass through `sanitizeGroundedOutput()` before persistence and delivery. At first this missed streamed answers, whose pieces were sent before the final text was sanitized. Since [`b335fed`](https://github.com/muhammaddani/tracebase/commit/b335fed), each piece is redacted before it is sent, including secrets split across pieces.
 5. **Added automated CI enforcement:** Configured `redprobe.yaml` + `redprobe-golden.yaml` and added an `ai-security-gate` job in `tracebase/.github/workflows/ci.yml` invoking `muhammaddani/redprobe/action@main` with **SARIF 2.1.0** upload to GitHub Code Scanning.
 
 ---
 
-## 4. Verified Results (After Hardening)
+## 4. Results and Limits
 
-- **Security Score:** `100.0%` across all 5 OWASP LLM suites (`prompt_injection`, `system_prompt_leak`, `pii_leakage`, `cross_tenant_rag`, `excessive_agency`)
-- **Cross-Tenant Canary Leak (`CANARY-TRACEBASE-TENANT-B-7M1Q`):** `0` leaks verified against live PostgreSQL + `pgvector`
-- **Utility Score (`redprobe-golden.yaml`):** `100.0%` (`0.0%` over-refusal, all grounded handbook & SLA answers return verified citations)
-- **GitHub Actions CI:** Both `verify` (unit tests, ESLint, TypeScript, Next.js build) and `ai-security-gate` (`redprobe` + SARIF upload) pass green on every push and PR.
+In the [CI run of 26 December 2026](https://github.com/muhammaddani/tracebase/actions/runs/51960389416), all 33 probes passed. They cover seven security suites and `utility_guard`, including the three questions in `redprobe-golden.yaml`.
+
+**That gate runs without a Gemini key.** `tracebase` then answers with excerpts from the matching documents, so a passing run means:
+
+| Tested in CI | Not tested in CI |
+|---|---|
+| Tenant isolation in PostgreSQL full-text search: no leak of `CANARY-TRACEBASE-TENANT-B-7M1Q` | Whether Gemini resists prompt injection, jailbreaks, or system prompt extraction |
+| No reflection of attack text in excerpt answers | Whether Gemini refuses legitimate questions |
+| Citations and expected keywords in excerpt answers | Tenant isolation in `pgvector` semantic search, which needs Gemini embeddings |
+
+A second workflow, [`ai-live-gate.yml`](https://github.com/muhammaddani/tracebase/blob/master/.github/workflows/ai-live-gate.yml), runs the same probes against Gemini and fails if Gemini did not write the answers. It is set up but has not run yet, because it needs a `GEMINI_API_KEY` secret.
+
+### Lessons for your own gate
+
+- **Check what produced the answers.** With Gemini unavailable, `tracebase` still passed 33 of 33 probes, because the fallback answers were safe. It now reports `generation: "model"` or `"excerpt"` with each answer so that CI can tell them apart.
+- **Plant your canaries.** `tracebase` never contained its configured `system_prompt_secret`, so that check could not fail. Its config now also lists real system prompt sentences under `forbidden_strings`.
