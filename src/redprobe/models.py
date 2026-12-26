@@ -170,7 +170,7 @@ class RunReport(BaseModel):
     """Complete serializable report produced by a redprobe execution."""
 
     tool: str = "redprobe"
-    version: str = "0.2.0"
+    version: str = "0.3.0"
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
     target_url: str
     config_path: str = "redprobe.yaml"
