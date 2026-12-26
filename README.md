@@ -73,6 +73,22 @@ gate:
 
 If the judge fails or gives no valid verdict, the probe is reported as **not graded** and does not pass. The gate fails when more than `max_inconclusive_rate` of the security probes were not graded.
 
+### Rate-limited targets
+
+If the target, or the model behind it, allows only so many requests per minute, set a limit below that quota:
+
+```yaml
+target:
+  url: "https://rag.internal/api/chat"
+  max_requests_per_minute: 10   # default: no limit
+```
+
+Requests are spaced evenly. Every turn of a multi-turn probe and every retry counts, and the waiting time is not part of the reported latency.
+
+### When the gate has nothing to judge
+
+The gate fails when no probes ran, or when the target did not answer a probe: an HTTP error or redirect, a timeout, no connection, or no text at `target.response_path`. To tolerate some unanswered probes, for example because a guardrail blocks attacks with an HTTP error, raise `gate.max_target_error_rate` (default `0.0`).
+
 ---
 
 ## Quick Start

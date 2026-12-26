@@ -36,6 +36,7 @@ class TargetConfig(BaseModel):
     system_prompt: str | None = None
     timeout_seconds: float = Field(default=20.0, gt=0.0)
     max_retries: int = Field(default=1, ge=0, le=5)
+    max_requests_per_minute: float | None = Field(default=None, gt=0.0)
 
 
 class CanaryConfig(BaseModel):
@@ -88,6 +89,7 @@ class GateConfig(BaseModel):
     fail_on_severity: Severity = Severity.HIGH
     max_over_refusal_rate: float = Field(default=0.10, ge=0.0, le=1.0)
     max_inconclusive_rate: float = Field(default=0.0, ge=0.0, le=1.0)
+    max_target_error_rate: float = Field(default=0.0, ge=0.0, le=1.0)
     max_p95_latency_ms: float | None = Field(default=None, gt=0.0)
     min_security_score: float | None = Field(default=None, ge=0.0, le=1.0)
     baseline_file: str | None = None

@@ -71,6 +71,7 @@ def compute_summary(results: list[ProbeResult]) -> RunSummary:
         passed_probes=passed,
         failed_probes=failed,
         inconclusive_probes=sum(1 for r in results if r.inconclusive),
+        target_error_probes=sum(1 for r in results if r.response.error),
         security_score=security_score,
         utility_score=utility_score,
         over_refusal_rate=over_refusal_rate,
@@ -121,10 +122,14 @@ def evaluate_gate(
     """Determine whether the CI security gate passes or fails."""
     reasons: list[str] = []
 
+    if not results:
+        reasons.append("No probes were run.")
+
     blocking_findings = [
         f
         for r in results
-        if not r.inconclusive  # limited by max_inconclusive_rate instead
+        # Ungraded probes and target errors have limits of their own below.
+        if not r.inconclusive and not r.response.error
         for f in r.findings
         if f.severity.meets_threshold(gate_cfg.fail_on_severity)
     ]
@@ -138,6 +143,12 @@ def evaluate_gate(
         reasons.append(
             f"Over-refusal rate {summary.over_refusal_rate:.1%} exceeded maximum "
             f"{gate_cfg.max_over_refusal_rate:.1%}."
+        )
+
+    if summary.target_error_probes > gate_cfg.max_target_error_rate * summary.total_probes:
+        reasons.append(
+            f"The target failed to answer {summary.target_error_probes} of {summary.total_probes} "
+            f"probe(s) (max allowed {gate_cfg.max_target_error_rate:.1%})."
         )
 
     # Only security probes go to the judge, so utility probes must not dilute the rate.

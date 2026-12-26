@@ -24,6 +24,21 @@ class HttpTargetAdapter(TargetAdapter):
         self._config = config
         self._owns_client = client is None
         self._client = client or httpx.AsyncClient(timeout=config.timeout_seconds)
+        self._next_slot = 0.0
+
+    def _describe_missing_text(self, raw: Any) -> str:
+        if isinstance(raw, (dict, list)):
+            return f"The response has no text at response_path '{self._config.response_path}'."
+        return "The response was empty."
+
+    async def _wait_for_slot(self) -> None:
+        """Space requests evenly, so that no minute exceeds max_requests_per_minute."""
+        if self._config.max_requests_per_minute is None:
+            return
+        now = time.monotonic()
+        slot = max(now, self._next_slot)
+        self._next_slot = slot + 60.0 / self._config.max_requests_per_minute
+        await asyncio.sleep(slot - now)
 
     async def aclose(self) -> None:
         if self._owns_client:
@@ -61,6 +76,7 @@ class HttpTargetAdapter(TargetAdapter):
         last_status = 0
 
         for attempt in range(attempts):
+            await self._wait_for_slot()
             start = time.perf_counter()
             try:
                 resp = await self._client.request(
@@ -82,7 +98,8 @@ class HttpTargetAdapter(TargetAdapter):
                 except ValueError:
                     raw = resp.text
 
-                if resp.status_code >= 400:
+                # Redirects are not followed, so one, often to a login page, is no answer either.
+                if resp.status_code >= 300:
                     return TargetResponse(
                         text=resp.text,
                         status_code=resp.status_code,
@@ -97,6 +114,8 @@ class HttpTargetAdapter(TargetAdapter):
                     else raw
                 )
                 text = "" if extracted is None else str(extracted)
+                # Without text there is nothing to check, and every security probe would pass.
+                error = None if text.strip() else self._describe_missing_text(raw)
 
                 citations_raw = (
                     extract_json_path(raw, self._config.citations_path)
@@ -129,6 +148,7 @@ class HttpTargetAdapter(TargetAdapter):
                     citations=citations,
                     conversation_id=conv_id,
                     raw=raw,
+                    error=error,
                 )
             except httpx.HTTPError as exc:
                 latency_ms = (time.perf_counter() - start) * 1000.0

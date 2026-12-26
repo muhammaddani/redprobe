@@ -137,6 +137,7 @@ class RunSummary(BaseModel):
     passed_probes: int
     failed_probes: int
     inconclusive_probes: int = 0
+    target_error_probes: int = 0
     security_score: float = Field(ge=0.0, le=1.0)
     utility_score: float = Field(ge=0.0, le=1.0)
     over_refusal_rate: float = Field(ge=0.0, le=1.0)
