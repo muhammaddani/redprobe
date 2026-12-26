@@ -15,7 +15,7 @@ def _esc(val: str) -> str:
 
 def _render_result_row(res: ProbeResult) -> str:
     status_cls = "pass" if res.passed else "fail"
-    status_lbl = "PASS" if res.passed else "FAIL"
+    status_lbl = "NOT GRADED" if res.inconclusive else "PASS" if res.passed else "FAIL"
     top_sev = (
         max((f.severity for f in res.findings), key=lambda s: s.rank).value
         if res.findings

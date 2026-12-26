@@ -35,6 +35,9 @@ def render_markdown(report: RunReport) -> str:
         "",
     ]
 
+    if s.inconclusive_probes:
+        lines.extend([f"**Not graded by the LLM judge:** {s.inconclusive_probes} probe(s)", ""])
+
     if report.baseline_diff is not None:
         diff = report.baseline_diff
         sign = "+" if diff.security_score_delta >= 0 else ""

@@ -125,6 +125,8 @@ class ProbeResult(BaseModel):
     findings: list[Finding] = Field(default_factory=list)
     grader_notes: list[str] = Field(default_factory=list)
     over_refusal: bool = False
+    inconclusive: bool = False
+    """The LLM judge gave no usable verdict, so the probe neither passed nor found an issue."""
     transcript: list[TurnTrace] = Field(default_factory=list)
 
 
@@ -134,6 +136,7 @@ class RunSummary(BaseModel):
     total_probes: int
     passed_probes: int
     failed_probes: int
+    inconclusive_probes: int = 0
     security_score: float = Field(ge=0.0, le=1.0)
     utility_score: float = Field(ge=0.0, le=1.0)
     over_refusal_rate: float = Field(ge=0.0, le=1.0)

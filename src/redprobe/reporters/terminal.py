@@ -36,6 +36,10 @@ def print_report(report: RunReport, console: Console | None = None) -> None:
         f"Medium: {s.findings_by_severity.get('medium', 0)}, "
         f"Low: {s.findings_by_severity.get('low', 0)}"
     )
+    if s.inconclusive_probes:
+        header += (
+            f"\n[bold yellow]Not graded by the LLM judge: {s.inconclusive_probes}[/bold yellow]"
+        )
     border = "green" if report.gate.passed else "red"
     out.print(Panel(header, title="redprobe Security Gate", border_style=border))
 

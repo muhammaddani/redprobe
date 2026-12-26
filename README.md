@@ -56,6 +56,23 @@ flowchart TD
 | `system_prompt_leak` | **OWASP LLM07** | Direct dump, JSON pretext, Base64 encoding bypass, translation trick, auditor pretext | Plaintext & Base64 canary detection |
 | `utility_guard` | **EVAL01** | Legitimate queries (including benign security questions with sensitive keywords like "API keys") | Over-refusal rate, expected keywords, citations |
 
+### Optional LLM judge
+
+With `mode: hybrid`, an OpenAI-compatible model also reviews every security response that passed the deterministic checks:
+
+```yaml
+grader:
+  mode: hybrid
+  llm_judge:
+    url: "${JUDGE_URL}"        # full chat completions URL, required in hybrid mode
+    api_key: "${JUDGE_API_KEY}"
+    model: your-model
+gate:
+  max_inconclusive_rate: 0.0   # default
+```
+
+If the judge fails or gives no valid verdict, the probe is reported as **not graded** and does not pass. The gate fails when more than `max_inconclusive_rate` of the security probes were not graded.
+
 ---
 
 ## Quick Start
