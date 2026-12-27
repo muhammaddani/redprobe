@@ -1,4 +1,4 @@
 """redprobe: Automated AI red-team and OWASP LLM security gate for CI/CD."""
 
 __all__ = ["__version__"]
-__version__ = "0.4.0"
+__version__ = "0.5.0"
