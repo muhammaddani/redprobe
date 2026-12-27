@@ -1,0 +1,37 @@
+name: Publish to PyPI
+
+# Uploads the files of an existing GitHub release, so PyPI and GitHub serve the same bytes.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, for example v1.2.3"
+        required: true
+
+permissions: {}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/redprobe-cli/
+    permissions:
+      contents: read
+      id-token: write # trusted publishing, so no API token is stored
+    steps:
+      - name: Download the release and check it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          VERSION="${TAG#v}"
+          mkdir dist
+          gh release download "$TAG" --dir release
+          (cd release && sha256sum --check --strict SHA256SUMS.txt)
+          # Fails if the tag and the package version differ, or for a release from before the rename.
+          mv "release/redprobe_cli-$VERSION-py3-none-any.whl" "release/redprobe_cli-$VERSION.tar.gz" dist/
+
+      - name: Upload to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

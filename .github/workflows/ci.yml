@@ -38,6 +38,36 @@ jobs:
       - name: Run unit and integration test suite
         run: pytest -v
 
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build the package and check its PyPI page
+        run: |
+          pip install build twine
+          python -m build
+          twine check --strict dist/*
+
+      - name: Install the wheel and the sdist in clean environments
+        run: |
+          EXPECTED="redprobe $(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+          for FILE in "$PWD"/dist/redprobe_cli-*.whl "$PWD"/dist/redprobe_cli-*.tar.gz; do
+            DIR="$(mktemp -d)"
+            python -m venv "$DIR/venv"
+            "$DIR/venv/bin/pip" install --quiet "$FILE"
+            (
+              cd "$DIR"
+              test "$(venv/bin/redprobe version)" = "$EXPECTED"
+              venv/bin/redprobe init
+              venv/bin/redprobe list-probes > /dev/null
+            )
+          done
+
   dogfood-security-gate:
     runs-on: ubuntu-latest
     needs: test-and-lint

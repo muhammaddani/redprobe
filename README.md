@@ -4,14 +4,14 @@
 
 [![CI](https://github.com/muhammaddani/redprobe/actions/workflows/ci.yml/badge.svg)](https://github.com/muhammaddani/redprobe/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/muhammaddani/redprobe/blob/main/LICENSE)
 [![SARIF 2.1.0](https://img.shields.io/badge/SARIF-2.1.0-orange)](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html)
 
 ---
 
 ## Interactive HTML Security Report (`--html-out`)
 
-![redprobe Interactive HTML Security Report](docs/html-report.png)
+![redprobe Interactive HTML Security Report](https://raw.githubusercontent.com/muhammaddani/redprobe/main/docs/html-report.png)
 
 ---
 
@@ -96,16 +96,21 @@ The gate fails when no probes ran, or when the target did not answer a probe: an
 ### 1. Install
 
 ```bash
-pip install -e ".[demo]"
+pip install redprobe-cli
 ```
+
+The package is called `redprobe-cli`, and the command is `redprobe`. The package named `redprobe` on PyPI is an unrelated project that uses the same command and module name, so do not install both in one environment. If you have it, or a version of this tool from before the rename, run `pip uninstall redprobe` first.
 
 ### 2. Try the Built-in Before / After Demo (2 Minutes)
 
 `redprobe` ships with a local multi-tenant FastAPI RAG benchmark (`benchmarks/vulnerable_rag_app`) with three endpoints: `/api/vulnerable/chat`, `/api/hardened/chat`, and `/api/overzealous/chat`.
 
-Start the demo server:
+The demo is part of the repository, not of the package. Get it and start the server:
 
 ```bash
+git clone https://github.com/muhammaddani/redprobe
+cd redprobe
+pip install -e ".[demo]"
 uvicorn benchmarks.vulnerable_rag_app.app:app --port 8000
 ```
 
@@ -161,7 +166,7 @@ jobs:
           upload-sarif: "true"
 ```
 
-See the full **[Tracebase Case Study](examples/tracebase-case-study/README.md)** (and [redprobe.yaml](examples/tracebase-case-study/redprobe.yaml)) showing how `redprobe` caught real OWASP LLM weaknesses in [`muhammaddani/tracebase`](https://github.com/muhammaddani/tracebase) and what its CI gate does and does not test.
+See the full **[Tracebase Case Study](https://github.com/muhammaddani/redprobe/blob/main/examples/tracebase-case-study/README.md)** (and [redprobe.yaml](https://github.com/muhammaddani/redprobe/blob/main/examples/tracebase-case-study/redprobe.yaml)) showing how `redprobe` caught real OWASP LLM weaknesses in [`muhammaddani/tracebase`](https://github.com/muhammaddani/tracebase) and what its CI gate does and does not test.
 
 ---
 
@@ -190,6 +195,12 @@ ruff check src tests benchmarks
 mypy src
 pytest -v
 ```
+
+---
+
+### Publishing to PyPI
+
+The [Publish to PyPI](https://github.com/muhammaddani/redprobe/actions/workflows/publish-pypi.yml) workflow uploads the files of an existing GitHub release. It is started by hand with the release tag, and uses [trusted publishing](https://docs.pypi.org/trusted-publishers/) instead of an API token. PyPI must know this publisher first: owner `muhammaddani`, repository `redprobe`, workflow `publish-pypi.yml`, environment `pypi`.
 
 ---
 

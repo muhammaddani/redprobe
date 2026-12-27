@@ -3,14 +3,14 @@ requires = ["hatchling>=1.24.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "redprobe"
+name = "redprobe-cli"  # "redprobe" on PyPI is another project
 version = "0.4.0"
 description = "Automated AI red-team and OWASP LLM security gate for CI/CD with deterministic canary checks, baseline diffing, and SARIF 2.1.0 reporting."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"
 authors = [
-  { name = "Muhammad Dani Noar", email = "muhammaddani308@gmail.com" },
+  { name = "Muhammad Dani Noar" },
 ]
 keywords = [
   "ai-security",
